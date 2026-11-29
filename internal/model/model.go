@@ -37,6 +37,9 @@ type Symbol struct {
 	Static bool
 	// Declaration marks a C prototype rather than a definition.
 	Declaration bool
+	// Decorators are a Python function's decorators as written, without the
+	// "@", e.g. `route("/users")`. They often mean a framework calls it.
+	Decorators []string
 }
 
 // RefKind says how a function is referenced at a site. Calls are the common
@@ -53,6 +56,7 @@ const (
 	Returned    RefKind = "returned"
 	Decorator   RefKind = "decorator"     // Python: @f
 	Collection  RefKind = "in collection" // Python: {"x": f}, [f, g]
+	Value       RefKind = "used as value" // Python: any other non-call use
 )
 
 // Confidence says how sure the resolver is that a reference points at a symbol.
@@ -89,6 +93,9 @@ type RawRef struct {
 	// Qualifier is the receiver or module the name was accessed through,
 	// e.g. "self" or "os.path" in Python. Always "" for C.
 	Qualifier string
+	// Class is the qualified name of the Python class the reference sits in,
+	// which is what self.x() and cls.x() refer to. "" outside a class and in C.
+	Class string
 	// Ref carries the site; Confidence is left empty until resolution.
 	Ref
 }
