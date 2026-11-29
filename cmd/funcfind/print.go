@@ -1,12 +1,14 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strings"
 	"text/tabwriter"
 
 	"github.com/andremaciel/function-finder/internal/callers"
+	"github.com/andremaciel/function-finder/internal/history"
 	"github.com/andremaciel/function-finder/internal/index"
 	"github.com/andremaciel/function-finder/internal/lang/python"
 	"github.com/andremaciel/function-finder/internal/model"
@@ -158,4 +160,37 @@ func edges(refs []model.Ref) string {
 		parts = append(parts, fmt.Sprintf("+%d more", len(refs)-2))
 	}
 	return strings.Join(parts, ", ")
+}
+
+// printHistory lists the commits that changed s, newest first, marking the
+// one that introduced it. Patches are left to the TUI; they're too long to
+// read in a terminal dump.
+func printHistory(w io.Writer, root string, s model.Symbol) {
+	commits, err := history.Log(root, s.Loc.Path, s.Loc.Line, s.EndLine)
+	switch {
+	case errors.Is(err, history.ErrNotRepo), errors.Is(err, history.ErrNotCommitted):
+		fmt.Fprintf(w, "\nHistory: none (%v)\n", err)
+		return
+	case err != nil:
+		fmt.Fprintf(w, "\nHistory: unavailable: %v\n", err)
+		return
+	}
+
+	plural := "s"
+	if len(commits) == 1 {
+		plural = ""
+	}
+	fmt.Fprintf(w, "\nHistory: %d commit%s\n", len(commits), plural)
+	if history.Dirty(root, s.Loc.Path) {
+		fmt.Fprintf(w, "  note: %s has uncommitted changes; if lines above the function moved, this history may be for the wrong lines\n", s.Loc.Path)
+	}
+	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	for i, c := range commits {
+		note := ""
+		if i == len(commits)-1 {
+			note = "(introduced)"
+		}
+		fmt.Fprintf(tw, "  %s\t%s\t%s\t%s\t%s\n", c.Date, c.Hash[:8], c.Author, c.Subject, note)
+	}
+	tw.Flush()
 }

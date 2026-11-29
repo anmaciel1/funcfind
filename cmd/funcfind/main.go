@@ -112,6 +112,7 @@ func run(root, query string, exact bool, depth int, printMode bool) error {
 	case 1:
 		printSymbol(os.Stdout, ix, matches[0], exact)
 		printCallers(os.Stdout, callers.Tree(ix, matches[0], depth, exact), depth)
+		printHistory(os.Stdout, root, matches[0])
 		return nil
 	}
 	fmt.Fprintf(os.Stderr, "%q matches %d functions; use a qualified name or file:name:\n\n", query, len(matches))
