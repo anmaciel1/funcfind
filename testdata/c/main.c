@@ -41,5 +41,5 @@ int main(void)
 	qsort(nums, 3, sizeof(int), compare_ints);
 	LOG("sorted");
 	log_msg("done");
-	return file_ops.read(fn(3)) + cmp(&nums[0], &nums[1]);
+	return file_ops.read(fn(3)) + cmp(&nums[0], &nums[1]) + square(2);
 }

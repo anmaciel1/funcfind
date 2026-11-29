@@ -1,0 +1,115 @@
+// Package index joins the per-file output of the language analyzers into a
+// project-wide view: every function definition, and every reference resolved
+// to the definition(s) it can mean.
+//
+// Analyzers report every identifier they see because one file can't tell a
+// function from a variable. This is where those names are matched against
+// the project's definitions, and where anything that doesn't resolve (local
+// variables, builtins, library calls) is dropped.
+//
+// Each resolved reference carries a confidence. Exact means scope rules or
+// imports pin the reference to one definition. Possible means it can only be
+// matched by name: obj.save() with obj's type unknown, or a C function
+// defined in several files that only the build system can choose between.
+package index
+
+import (
+	"cmp"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+
+	"github.com/andremaciel/function-finder/internal/lang/c"
+	"github.com/andremaciel/function-finder/internal/lang/python"
+	"github.com/andremaciel/function-finder/internal/model"
+	"github.com/andremaciel/function-finder/internal/scan"
+)
+
+// Index is the resolved view of a project.
+type Index struct {
+	// Symbols are the function definitions, sorted by qualified name, then path.
+	Symbols []model.Symbol
+	// decls are C prototypes, kept apart so a function isn't listed twice.
+	decls []model.Symbol
+	refs  map[string][]model.Ref
+}
+
+// ID identifies a symbol across the index. Qualified names alone can repeat:
+// a static C function in two files, or a Python property and its setter.
+func ID(s model.Symbol) string {
+	return fmt.Sprintf("%s:%s:%s:%d", s.Lang, s.Loc.Path, s.Qualified, s.Loc.Line)
+}
+
+// Build reads and analyzes files (as returned by scan.Walk under root) and
+// resolves every reference. Files are read one at a time; analysis is fast
+// enough that parallelism can wait until a real project shows it's needed.
+func Build(root string, files []scan.File) (*Index, error) {
+	ix := &Index{refs: map[string][]model.Ref{}}
+	var cDefs []model.Symbol
+	var cRefs []model.RawRef
+	var pyFiles []python.Result
+
+	for _, f := range files {
+		src, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(f.Path)))
+		if err != nil {
+			return nil, err
+		}
+		switch f.Lang {
+		case model.C:
+			defs, refs := c.Analyze(f.Path, src)
+			for _, d := range defs {
+				if d.Declaration {
+					ix.decls = append(ix.decls, d)
+				} else {
+					cDefs = append(cDefs, d)
+				}
+			}
+			cRefs = append(cRefs, refs...)
+		case model.Python:
+			res := python.Analyze(f.Path, src)
+			pyFiles = append(pyFiles, res)
+		}
+	}
+
+	ix.Symbols = cDefs
+	for _, f := range pyFiles {
+		ix.Symbols = append(ix.Symbols, f.Defs...)
+	}
+	ix.resolveC(cDefs, cRefs)
+	ix.resolvePython(pyFiles)
+
+	slices.SortFunc(ix.Symbols, func(a, b model.Symbol) int {
+		return cmp.Or(cmp.Compare(a.Qualified, b.Qualified), cmp.Compare(a.Loc.Path, b.Loc.Path))
+	})
+	for _, refs := range ix.refs {
+		slices.SortFunc(refs, func(a, b model.Ref) int {
+			return cmp.Or(cmp.Compare(a.Loc.Path, b.Loc.Path),
+				cmp.Compare(a.Loc.Line, b.Loc.Line), cmp.Compare(a.Loc.Col, b.Loc.Col))
+		})
+	}
+	return ix, nil
+}
+
+// Refs returns the references to s in file and line order.
+func (ix *Index) Refs(s model.Symbol) []model.Ref {
+	return ix.refs[ID(s)]
+}
+
+// Declarations returns the C prototypes of s: those in any file for a global
+// function, only those in its own file for a static one.
+func (ix *Index) Declarations(s model.Symbol) []model.Symbol {
+	var out []model.Symbol
+	for _, d := range ix.decls {
+		if d.Name == s.Name && (!s.Static || d.Loc.Path == s.Loc.Path) {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+func (ix *Index) add(to model.Symbol, ref model.Ref, conf model.Confidence) {
+	ref.Confidence = conf
+	id := ID(to)
+	ix.refs[id] = append(ix.refs[id], ref)
+}

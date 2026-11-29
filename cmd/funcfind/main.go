@@ -12,10 +12,12 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
 
+	"github.com/andremaciel/function-finder/internal/index"
 	"github.com/andremaciel/function-finder/internal/scan"
 )
 
@@ -63,7 +65,9 @@ func main() {
 	}
 
 	if err := run(root, query, *exact, *depth, *printMode); err != nil {
-		fmt.Fprintln(os.Stderr, "funcfind:", err)
+		if err != errAmbiguous {
+			fmt.Fprintln(os.Stderr, "funcfind:", err)
+		}
 		os.Exit(1)
 	}
 }
@@ -83,15 +87,36 @@ func parseInterspersed(fs *flag.FlagSet, args []string) []string {
 	}
 }
 
-// run is the program body. For now it lists the files that would be analyzed;
-// indexing and the TUI are wired in by later stages.
+// run is the program body: scan, index, then show the function the query
+// names. Until the TUI lands every mode prints; printMode is kept so the
+// flag's meaning doesn't change later. depth is used by the caller chain.
 func run(root, query string, exact bool, depth int, printMode bool) error {
 	files, err := scan.Walk(root)
 	if err != nil {
 		return err
 	}
-	for _, f := range files {
-		fmt.Printf("%-7s %s\n", f.Lang, f.Path)
+	ix, err := index.Build(root, files)
+	if err != nil {
+		return err
 	}
-	return nil
+	if query == "" {
+		printList(os.Stdout, ix.Symbols)
+		return nil
+	}
+
+	matches := ix.Find(query)
+	switch len(matches) {
+	case 0:
+		return fmt.Errorf("no function matches %q", query)
+	case 1:
+		printSymbol(os.Stdout, ix, matches[0], exact)
+		return nil
+	}
+	fmt.Fprintf(os.Stderr, "%q matches %d functions; use a qualified name or file:name:\n\n", query, len(matches))
+	printList(os.Stderr, matches)
+	return errAmbiguous
 }
+
+// errAmbiguous is returned after the matches have been listed, so main
+// exits non-zero without repeating a message.
+var errAmbiguous = errors.New("")

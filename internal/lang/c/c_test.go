@@ -49,6 +49,7 @@ func TestDefinitions(t *testing.T) {
 			"log_msg 10-10 decl",
 			"dup_name 11-11 decl",
 			"upper 11-11 decl",
+			"square 13-13 static",
 		}},
 		{"util.c", []string{
 			"clamp 6-9 static",
