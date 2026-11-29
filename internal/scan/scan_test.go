@@ -49,3 +49,13 @@ func TestWalkMissingRoot(t *testing.T) {
 		t.Error("expected an error for a missing root")
 	}
 }
+
+func TestWalkFileRoot(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "main.c")
+	if err := os.WriteFile(file, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Walk(file); err == nil {
+		t.Error("expected an error when root is a file")
+	}
+}

@@ -79,3 +79,16 @@ type Ref struct {
 	Snippet    string
 	Confidence Confidence
 }
+
+// RawRef is a reference as an analyzer sees it in one file, before the index
+// knows which function (if any) the name refers to. Analyzers don't know the
+// project's full set of functions, so they report every candidate identifier
+// and the index discards names that don't resolve.
+type RawRef struct {
+	Name string
+	// Qualifier is the receiver or module the name was accessed through,
+	// e.g. "self" or "os.path" in Python. Always "" for C.
+	Qualifier string
+	// Ref carries the site; Confidence is left empty until resolution.
+	Ref
+}

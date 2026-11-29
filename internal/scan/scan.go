@@ -3,7 +3,9 @@
 package scan
 
 import (
+	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"sort"
 
@@ -36,9 +38,23 @@ var langByExt = map[string]model.Lang{
 
 // Walk returns every C and Python file under root, sorted by path so results
 // are stable between runs.
+//
+// root must be a directory: references to a function usually live in other
+// files, so analyzing a single file would give a misleadingly short answer.
+// Narrowing to one file is done with the query instead ("main.c:clamp").
 func Walk(root string) ([]File, error) {
+	info, err := os.Stat(root)
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() {
+		return nil, fmt.Errorf("%s is a file; pass the project directory instead, "+
+			"and use a query like %s:<function> to pick a function defined in it",
+			root, filepath.Base(root))
+	}
+
 	var files []File
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
