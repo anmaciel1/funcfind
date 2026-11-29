@@ -1,0 +1,97 @@
+// Command funcfind helps you find your way around an unfamiliar C or Python
+// codebase by tracing a single function: where it is defined, every place it
+// is referenced (including callbacks, function pointers and decorators), the
+// chain of callers that reaches it, and its git history.
+//
+// Usage:
+//
+//	funcfind [flags] [path] [query]
+//
+// path defaults to the current directory. Without a query funcfind opens a
+// search screen.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+
+	"github.com/andremaciel/function-finder/internal/scan"
+)
+
+const usage = `funcfind traces a function through a C or Python codebase.
+
+Usage:
+  funcfind [flags] [path] [query]
+
+Query forms:
+  name | file.c:name | module.name | module.Class.method | Class.method
+
+Flags:
+`
+
+// limits is appended to --help so users know what static analysis can't see.
+const limits = `
+Limits:
+  C macros are not expanded: calls written inside a macro body are missed.
+  Python dynamic dispatch (getattr, monkey-patching) cannot be followed;
+  obj.method() with an unknown obj is reported as a "possible" match.
+`
+
+func main() {
+	fs := flag.NewFlagSet("funcfind", flag.ExitOnError)
+	exact := fs.Bool("exact", false, "hide matches resolved by name only")
+	depth := fs.Int("depth", 8, "caller-chain depth limit")
+	printMode := fs.Bool("print", false, "print results as text instead of opening the TUI")
+	fs.Usage = func() {
+		fmt.Fprint(fs.Output(), usage)
+		fs.PrintDefaults()
+		fmt.Fprint(fs.Output(), limits)
+	}
+
+	args := parseInterspersed(fs, os.Args[1:])
+	if len(args) > 2 {
+		fs.Usage()
+		os.Exit(2)
+	}
+	root, query := ".", ""
+	if len(args) > 0 {
+		root = args[0]
+	}
+	if len(args) > 1 {
+		query = args[1]
+	}
+
+	if err := run(root, query, *exact, *depth, *printMode); err != nil {
+		fmt.Fprintln(os.Stderr, "funcfind:", err)
+		os.Exit(1)
+	}
+}
+
+// parseInterspersed lets flags appear before or after positional arguments
+// (`funcfind src parse --print`). The standard flag package stops at the
+// first positional argument, so we parse, take one positional, and repeat.
+func parseInterspersed(fs *flag.FlagSet, args []string) []string {
+	var positional []string
+	for {
+		fs.Parse(args) // ExitOnError: never returns an error
+		if fs.NArg() == 0 {
+			return positional
+		}
+		positional = append(positional, fs.Arg(0))
+		args = fs.Args()[1:]
+	}
+}
+
+// run is the program body. For now it lists the files that would be analyzed;
+// indexing and the TUI are wired in by later stages.
+func run(root, query string, exact bool, depth int, printMode bool) error {
+	files, err := scan.Walk(root)
+	if err != nil {
+		return err
+	}
+	for _, f := range files {
+		fmt.Printf("%-7s %s\n", f.Lang, f.Path)
+	}
+	return nil
+}
