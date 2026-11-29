@@ -3,8 +3,10 @@ package main
 import (
 	"fmt"
 	"io"
+	"strings"
 	"text/tabwriter"
 
+	"github.com/andremaciel/function-finder/internal/callers"
 	"github.com/andremaciel/function-finder/internal/index"
 	"github.com/andremaciel/function-finder/internal/lang/python"
 	"github.com/andremaciel/function-finder/internal/model"
@@ -97,4 +99,63 @@ func enclosing(lang model.Lang, fn string) string {
 		return "at file scope"
 	}
 	return "in " + fn
+}
+
+// printCallers draws the caller tree under the function's details:
+//
+//	├─ app.handlers.start  ← callback argument [threading.Thread(target=)] app/handlers.py:17, +1 more
+//	│  └─ main.main  ← call main.py:6
+//
+// ● marks an entry point, ? a caller matched by name only.
+func printCallers(w io.Writer, root *callers.Node, depth int) {
+	fmt.Fprintf(w, "\nCallers (up to %d levels)\n", depth)
+	if root.Entry != "" {
+		fmt.Fprintf(w, "  ● %s\n", root.Entry)
+	}
+	if root.Stop != "" {
+		fmt.Fprintf(w, "  (%s)\n", root.Stop)
+	}
+
+	var walk func(n *callers.Node, prefix string, last bool)
+	walk = func(n *callers.Node, prefix string, last bool) {
+		branch, indent := "├─ ", "│  "
+		if last {
+			branch, indent = "└─ ", "   "
+		}
+		mark := ""
+		if n.Possible() {
+			mark = "? "
+		}
+		fmt.Fprintf(w, "%s%s%s%s  ← %s", prefix, branch, mark, n.Name(), edges(n.Refs))
+		if n.Entry != "" {
+			fmt.Fprintf(w, "  ● %s", n.Entry)
+		}
+		if n.Stop != "" {
+			fmt.Fprintf(w, "  (%s)", n.Stop)
+		}
+		fmt.Fprintln(w)
+		for i, c := range n.Callers {
+			walk(c, prefix+indent, i == len(n.Callers)-1)
+		}
+	}
+	for i, c := range root.Callers {
+		walk(c, "  ", i == len(root.Callers)-1)
+	}
+}
+
+// edges summarizes how a caller references the function: the first two
+// references in full, then a count, to keep one line per caller.
+func edges(refs []model.Ref) string {
+	var parts []string
+	for _, r := range refs[:min(2, len(refs))] {
+		s := string(r.Kind)
+		if r.Detail != "" {
+			s += " [" + r.Detail + "]"
+		}
+		parts = append(parts, fmt.Sprintf("%s %s:%d", s, r.Loc.Path, r.Loc.Line))
+	}
+	if len(refs) > 2 {
+		parts = append(parts, fmt.Sprintf("+%d more", len(refs)-2))
+	}
+	return strings.Join(parts, ", ")
 }

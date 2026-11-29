@@ -31,8 +31,9 @@ type Index struct {
 	// Symbols are the function definitions, sorted by qualified name, then path.
 	Symbols []model.Symbol
 	// decls are C prototypes, kept apart so a function isn't listed twice.
-	decls []model.Symbol
-	refs  map[string][]model.Ref
+	decls  []model.Symbol
+	refs   map[string][]model.Ref
+	byPath map[string][]model.Symbol
 }
 
 // ID identifies a symbol across the index. Qualified names alone can repeat:
@@ -82,6 +83,10 @@ func Build(root string, files []scan.File) (*Index, error) {
 	slices.SortFunc(ix.Symbols, func(a, b model.Symbol) int {
 		return cmp.Or(cmp.Compare(a.Qualified, b.Qualified), cmp.Compare(a.Loc.Path, b.Loc.Path))
 	})
+	ix.byPath = map[string][]model.Symbol{}
+	for _, s := range ix.Symbols {
+		ix.byPath[s.Loc.Path] = append(ix.byPath[s.Loc.Path], s)
+	}
 	for _, refs := range ix.refs {
 		slices.SortFunc(refs, func(a, b model.Ref) int {
 			return cmp.Or(cmp.Compare(a.Loc.Path, b.Loc.Path),
@@ -106,6 +111,19 @@ func (ix *Index) Declarations(s model.Symbol) []model.Symbol {
 		}
 	}
 	return out
+}
+
+// Containing returns the function definition that reference r sits in, or
+// nil for code outside any function (C file scope, Python module level or
+// __main__ block). Enclosing alone isn't enough: a Python property and its
+// setter share a qualified name, so the line range picks the right one.
+func (ix *Index) Containing(r model.Ref) *model.Symbol {
+	for _, s := range ix.byPath[r.Loc.Path] {
+		if s.Qualified == r.Enclosing && s.Loc.Line <= r.Loc.Line && r.Loc.Line <= s.EndLine {
+			return &s
+		}
+	}
+	return nil
 }
 
 func (ix *Index) add(to model.Symbol, ref model.Ref, conf model.Confidence) {
