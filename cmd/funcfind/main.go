@@ -20,6 +20,7 @@ import (
 	"github.com/andremaciel/function-finder/internal/callers"
 	"github.com/andremaciel/function-finder/internal/index"
 	"github.com/andremaciel/function-finder/internal/scan"
+	"github.com/andremaciel/function-finder/internal/tui"
 )
 
 const usage = `funcfind traces a function through a C or Python codebase.
@@ -88,9 +89,8 @@ func parseInterspersed(fs *flag.FlagSet, args []string) []string {
 	}
 }
 
-// run is the program body: scan, index, then show the function the query
-// names. Until the TUI lands every mode prints; printMode is kept so the
-// flag's meaning doesn't change later.
+// run is the program body: scan, index, then open the TUI or print the
+// function the query names.
 func run(root, query string, exact bool, depth int, printMode bool) error {
 	files, err := scan.Walk(root)
 	if err != nil {
@@ -99,6 +99,9 @@ func run(root, query string, exact bool, depth int, printMode bool) error {
 	ix, err := index.Build(root, files)
 	if err != nil {
 		return err
+	}
+	if !printMode {
+		return tui.Run(ix, root, query, exact)
 	}
 	if query == "" {
 		printList(os.Stdout, ix.Symbols)

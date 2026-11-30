@@ -4,13 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strings"
 	"text/tabwriter"
 
 	"github.com/andremaciel/function-finder/internal/callers"
 	"github.com/andremaciel/function-finder/internal/history"
 	"github.com/andremaciel/function-finder/internal/index"
-	"github.com/andremaciel/function-finder/internal/lang/python"
 	"github.com/andremaciel/function-finder/internal/model"
 )
 
@@ -19,7 +17,7 @@ import (
 func printList(w io.Writer, syms []model.Symbol) {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 	for _, s := range syms {
-		fmt.Fprintf(tw, "%s\t%s\t%s\n", s.Qualified, s.Lang, where(s))
+		fmt.Fprintf(tw, "%s\t%s\t%s\n", s.Qualified, s.Lang, span(s))
 	}
 	tw.Flush()
 }
@@ -27,7 +25,7 @@ func printList(w io.Writer, syms []model.Symbol) {
 // printSymbol prints a function's definition and its references grouped by
 // kind. With exactOnly, name-only matches are left out.
 func printSymbol(w io.Writer, ix *index.Index, s model.Symbol, exactOnly bool) {
-	fmt.Fprintf(w, "%s  (%s)  %s\n", s.Qualified, s.Lang, where(s))
+	fmt.Fprintf(w, "%s  (%s)  %s\n", s.Qualified, s.Lang, span(s))
 	for _, d := range ix.Declarations(s) {
 		fmt.Fprintf(w, "  declared at %s:%d\n", d.Loc.Path, d.Loc.Line)
 	}
@@ -79,28 +77,14 @@ func printSymbol(w io.Writer, ix *index.Index, s model.Symbol, exactOnly bool) {
 				detail = "[" + r.Detail + "]"
 			}
 			fmt.Fprintf(tw, "  %s %s:%d\t%s\t%s\t%s\n",
-				mark, r.Loc.Path, r.Loc.Line, enclosing(s.Lang, r.Enclosing), detail, r.Snippet)
+				mark, r.Loc.Path, r.Loc.Line, callers.Where(s.Lang, r.Enclosing), detail, r.Snippet)
 		}
 	}
 	tw.Flush()
 }
 
-func where(s model.Symbol) string {
+func span(s model.Symbol) string {
 	return fmt.Sprintf("%s:%d-%d", s.Loc.Path, s.Loc.Line, s.EndLine)
-}
-
-// enclosing describes where a reference sits, naming module-level code
-// explicitly instead of showing an empty column.
-func enclosing(lang model.Lang, fn string) string {
-	switch {
-	case fn == python.MainGuard && lang == model.Python:
-		return `in if __name__ == "__main__"`
-	case fn == "" && lang == model.Python:
-		return "at module level"
-	case fn == "":
-		return "at file scope"
-	}
-	return "in " + fn
 }
 
 // printCallers draws the caller tree under the function's details:
@@ -128,7 +112,7 @@ func printCallers(w io.Writer, root *callers.Node, depth int) {
 		if n.Possible() {
 			mark = "? "
 		}
-		fmt.Fprintf(w, "%s%s%s%s  ← %s", prefix, branch, mark, n.Name(), edges(n.Refs))
+		fmt.Fprintf(w, "%s%s%s%s  ← %s", prefix, branch, mark, n.Name(), n.Via())
 		if n.Entry != "" {
 			fmt.Fprintf(w, "  ● %s", n.Entry)
 		}
@@ -143,23 +127,6 @@ func printCallers(w io.Writer, root *callers.Node, depth int) {
 	for i, c := range root.Callers {
 		walk(c, "  ", i == len(root.Callers)-1)
 	}
-}
-
-// edges summarizes how a caller references the function: the first two
-// references in full, then a count, to keep one line per caller.
-func edges(refs []model.Ref) string {
-	var parts []string
-	for _, r := range refs[:min(2, len(refs))] {
-		s := string(r.Kind)
-		if r.Detail != "" {
-			s += " [" + r.Detail + "]"
-		}
-		parts = append(parts, fmt.Sprintf("%s %s:%d", s, r.Loc.Path, r.Loc.Line))
-	}
-	if len(refs) > 2 {
-		parts = append(parts, fmt.Sprintf("+%d more", len(refs)-2))
-	}
-	return strings.Join(parts, ", ")
 }
 
 // printHistory lists the commits that changed s, newest first, marking the

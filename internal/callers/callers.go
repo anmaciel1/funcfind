@@ -11,6 +11,7 @@
 package callers
 
 import (
+	"fmt"
 	"path"
 	"strings"
 
@@ -58,6 +59,39 @@ func (c Caller) Possible() bool {
 		}
 	}
 	return len(c.Refs) > 0
+}
+
+// Via summarizes how the caller references the function, in one line: the
+// first two references in full, then a count.
+//
+//	callback argument [qsort] main.c:41, +2 more
+func (c Caller) Via() string {
+	var parts []string
+	for _, r := range c.Refs[:min(2, len(c.Refs))] {
+		s := string(r.Kind)
+		if r.Detail != "" {
+			s += " [" + r.Detail + "]"
+		}
+		parts = append(parts, fmt.Sprintf("%s %s:%d", s, r.Loc.Path, r.Loc.Line))
+	}
+	if len(c.Refs) > 2 {
+		parts = append(parts, fmt.Sprintf("+%d more", len(c.Refs)-2))
+	}
+	return strings.Join(parts, ", ")
+}
+
+// Where describes the code a reference sits in, for display: "in parse",
+// or an explicit name for code outside functions rather than a blank.
+func Where(lang model.Lang, enclosing string) string {
+	switch {
+	case enclosing == python.MainGuard && lang == model.Python:
+		return `in if __name__ == "__main__"`
+	case enclosing == "" && lang == model.Python:
+		return "at module level"
+	case enclosing == "":
+		return "at file scope"
+	}
+	return "in " + enclosing
 }
 
 // Of returns the direct callers of s, in order of their first reference.
