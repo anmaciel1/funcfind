@@ -3,7 +3,7 @@ package index
 import (
 	"path"
 
-	"github.com/andremaciel/function-finder/internal/model"
+	"github.com/anmaciel1/function-finder/internal/model"
 )
 
 // resolveC links C references to definitions.

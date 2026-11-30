@@ -11,10 +11,10 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/andremaciel/function-finder/internal/callers"
-	"github.com/andremaciel/function-finder/internal/history"
-	"github.com/andremaciel/function-finder/internal/index"
-	"github.com/andremaciel/function-finder/internal/model"
+	"github.com/anmaciel1/function-finder/internal/callers"
+	"github.com/anmaciel1/function-finder/internal/history"
+	"github.com/anmaciel1/function-finder/internal/index"
+	"github.com/anmaciel1/function-finder/internal/model"
 )
 
 type tab int

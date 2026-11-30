@@ -15,9 +15,9 @@ import (
 	"path"
 	"strings"
 
-	"github.com/andremaciel/function-finder/internal/index"
-	"github.com/andremaciel/function-finder/internal/lang/python"
-	"github.com/andremaciel/function-finder/internal/model"
+	"github.com/anmaciel1/function-finder/internal/index"
+	"github.com/anmaciel1/function-finder/internal/lang/python"
+	"github.com/anmaciel1/function-finder/internal/model"
 )
 
 // Caller is a piece of code that references a function: usually another

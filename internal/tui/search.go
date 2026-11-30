@@ -7,7 +7,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/andremaciel/function-finder/internal/model"
+	"github.com/anmaciel1/function-finder/internal/model"
 )
 
 // search is the start screen: a filter box over every function in the project.

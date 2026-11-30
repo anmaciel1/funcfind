@@ -15,7 +15,7 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	tsp "github.com/tree-sitter/tree-sitter-python/bindings/go"
 
-	"github.com/andremaciel/function-finder/internal/model"
+	"github.com/anmaciel1/function-finder/internal/model"
 )
 
 var language = sitter.NewLanguage(tsp.Language())
@@ -261,7 +261,9 @@ func (a *analyzer) classify(n *sitter.Node) (model.RefKind, string) {
 		}
 	case "keyword_argument":
 		// threading.Thread(target=f): the keyword says what f is for.
-		if call := p.Parent().Parent(); is(p.ChildByFieldName("value"), child) && call != nil && call.Kind() == "call" {
+		if args := p.Parent(); args != nil && is(p.ChildByFieldName("value"), child) &&
+			args.Parent() != nil && args.Parent().Kind() == "call" {
+			call := args.Parent()
 			return model.Callback, fmt.Sprintf("%s(%s=)",
 				a.text(call.ChildByFieldName("function")), a.text(p.ChildByFieldName("name")))
 		}

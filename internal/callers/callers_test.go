@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/andremaciel/function-finder/internal/index"
-	"github.com/andremaciel/function-finder/internal/model"
-	"github.com/andremaciel/function-finder/internal/scan"
+	"github.com/anmaciel1/function-finder/internal/index"
+	"github.com/anmaciel1/function-finder/internal/model"
+	"github.com/anmaciel1/function-finder/internal/scan"
 )
 
 func build(t *testing.T, lang string) *index.Index {

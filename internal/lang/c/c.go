@@ -15,7 +15,7 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	tsc "github.com/tree-sitter/tree-sitter-c/bindings/go"
 
-	"github.com/andremaciel/function-finder/internal/model"
+	"github.com/anmaciel1/function-finder/internal/model"
 )
 
 var language = sitter.NewLanguage(tsc.Language())
@@ -153,16 +153,20 @@ func classify(n *sitter.Node, src []byte) (model.RefKind, string) {
 			return model.Call, ""
 		}
 	case "argument_list":
-		return model.Callback, p.Parent().ChildByFieldName("function").Utf8Text(src)
+		// Argument lists also appear in __attribute__((...)); only a
+		// call's arguments make a callback.
+		if call := p.Parent(); call != nil && call.Kind() == "call_expression" {
+			return model.Callback, text(call.ChildByFieldName("function"), src)
+		}
 	case "initializer_pair":
-		return model.Initializer, p.ChildByFieldName("designator").Utf8Text(src)
+		return model.Initializer, text(p.ChildByFieldName("designator"), src)
 	case "initializer_list":
 		return model.Initializer, ""
 	case "init_declarator":
 		return model.Assigned, declName(p.ChildByFieldName("declarator"), src)
 	case "assignment_expression":
 		if is(p.ChildByFieldName("right"), child) {
-			return model.Assigned, p.ChildByFieldName("left").Utf8Text(src)
+			return model.Assigned, text(p.ChildByFieldName("left"), src)
 		}
 	case "return_statement":
 		return model.Returned, ""
@@ -212,6 +216,15 @@ func hasStorageClass(n *sitter.Node, class string, src []byte) bool {
 		}
 	}
 	return false
+}
+
+// text returns n's source, or "" if n is nil. Real code contains shapes the
+// sample doesn't, so a field we expect can be missing.
+func text(n *sitter.Node, src []byte) string {
+	if n == nil {
+		return ""
+	}
+	return n.Utf8Text(src)
 }
 
 // is reports whether a and b are the same node; either may be nil.

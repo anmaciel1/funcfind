@@ -1,4 +1,4 @@
-module github.com/andremaciel/function-finder
+module github.com/anmaciel1/function-finder
 
 go 1.26.0
 

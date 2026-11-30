@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/andremaciel/function-finder/internal/model"
+	"github.com/anmaciel1/function-finder/internal/model"
 )
 
 // analyzeSample runs Analyze on a file from testdata/c.
@@ -132,5 +132,20 @@ func TestBrokenSource(t *testing.T) {
 	defs, _ := Analyze("broken.c", []byte("int ok(void) { return 1; }\nint bad( {\n"))
 	if len(defs) == 0 || defs[0].Name != "ok" {
 		t.Errorf("want ok() despite the syntax error, got %+v", defs)
+	}
+}
+
+// Regression: jq's src/jv_alloc.h crashed the analyzer, because the argument
+// list of an __attribute__ has no call around it.
+func TestAttributeArguments(t *testing.T) {
+	src := "__attribute__((warn_unused_result)) void* jv_mem_realloc(void*, size_t);\n"
+	defs, refs := Analyze("jv_alloc.h", []byte(src))
+	if len(defs) != 1 || defs[0].Name != "jv_mem_realloc" {
+		t.Errorf("defs = %+v, want the jv_mem_realloc prototype", defs)
+	}
+	for _, r := range refs {
+		if r.Kind == model.Callback {
+			t.Errorf("attribute argument %q reported as a callback", r.Name)
+		}
 	}
 }

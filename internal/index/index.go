@@ -20,16 +20,20 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/andremaciel/function-finder/internal/lang/c"
-	"github.com/andremaciel/function-finder/internal/lang/python"
-	"github.com/andremaciel/function-finder/internal/model"
-	"github.com/andremaciel/function-finder/internal/scan"
+	"github.com/anmaciel1/function-finder/internal/lang/c"
+	"github.com/anmaciel1/function-finder/internal/lang/python"
+	"github.com/anmaciel1/function-finder/internal/model"
+	"github.com/anmaciel1/function-finder/internal/scan"
 )
 
 // Index is the resolved view of a project.
 type Index struct {
 	// Symbols are the function definitions, sorted by qualified name, then path.
 	Symbols []model.Symbol
+	// Skipped lists files whose analysis failed. They are left out rather
+	// than failing the whole run, so one odd file in a large codebase
+	// doesn't make the tool unusable.
+	Skipped []string
 	// decls are C prototypes, kept apart so a function isn't listed twice.
 	decls  []model.Symbol
 	refs   map[string][]model.Ref
@@ -56,20 +60,24 @@ func Build(root string, files []scan.File) (*Index, error) {
 		if err != nil {
 			return nil, err
 		}
-		switch f.Lang {
-		case model.C:
-			defs, refs := c.Analyze(f.Path, src)
-			for _, d := range defs {
-				if d.Declaration {
-					ix.decls = append(ix.decls, d)
-				} else {
-					cDefs = append(cDefs, d)
+		ok := safely(func() {
+			switch f.Lang {
+			case model.C:
+				defs, refs := c.Analyze(f.Path, src)
+				for _, d := range defs {
+					if d.Declaration {
+						ix.decls = append(ix.decls, d)
+					} else {
+						cDefs = append(cDefs, d)
+					}
 				}
+				cRefs = append(cRefs, refs...)
+			case model.Python:
+				pyFiles = append(pyFiles, python.Analyze(f.Path, src))
 			}
-			cRefs = append(cRefs, refs...)
-		case model.Python:
-			res := python.Analyze(f.Path, src)
-			pyFiles = append(pyFiles, res)
+		})
+		if !ok {
+			ix.Skipped = append(ix.Skipped, f.Path)
 		}
 	}
 
@@ -94,6 +102,20 @@ func Build(root string, files []scan.File) (*Index, error) {
 		})
 	}
 	return ix, nil
+}
+
+// safely runs fn and reports whether it finished without panicking. An
+// analyzer panic means a bug on syntax we haven't seen; it shouldn't cost
+// the user every other file. fn only appends to slices after its analyzer
+// returns, so a panic leaves nothing half-added.
+func safely(fn func()) (ok bool) {
+	defer func() {
+		if recover() != nil {
+			ok = false
+		}
+	}()
+	fn()
+	return true
 }
 
 // Refs returns the references to s in file and line order.

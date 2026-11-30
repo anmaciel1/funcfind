@@ -16,11 +16,12 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 
-	"github.com/andremaciel/function-finder/internal/callers"
-	"github.com/andremaciel/function-finder/internal/index"
-	"github.com/andremaciel/function-finder/internal/scan"
-	"github.com/andremaciel/function-finder/internal/tui"
+	"github.com/anmaciel1/function-finder/internal/callers"
+	"github.com/anmaciel1/function-finder/internal/index"
+	"github.com/anmaciel1/function-finder/internal/scan"
+	"github.com/anmaciel1/function-finder/internal/tui"
 )
 
 const usage = `funcfind traces a function through a C or Python codebase.
@@ -99,6 +100,10 @@ func run(root, query string, exact bool, depth int, printMode bool) error {
 	ix, err := index.Build(root, files)
 	if err != nil {
 		return err
+	}
+	if n := len(ix.Skipped); n > 0 {
+		fmt.Fprintf(os.Stderr, "funcfind: skipped %d file(s) that could not be analyzed: %s\n",
+			n, strings.Join(ix.Skipped, ", "))
 	}
 	if !printMode {
 		return tui.Run(ix, root, query, exact)
