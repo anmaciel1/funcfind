@@ -1,7 +1,7 @@
 # funcfind
 
 <p align="center">
-  <img width="256" height="256" alt="go-gopher-detective-readme-removebg-preview" src="https://github.com/user-attachments/assets/187ba893-f09d-4c07-9b30-00dfb879dbbf" />
+  <img width="256" height="256" alt="go-gopher-detective-readme-transparent" src="https://github.com/user-attachments/assets/bc77d541-b33e-4c0f-95fe-dd6f700bc0eb" />
 </p>
 
 funcfind shows you where a function in a C or Python codebase is defined, every place that references it, the chain of callers that leads to it, and the commits that changed it.
