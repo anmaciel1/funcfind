@@ -10,6 +10,7 @@ import (
 	"sort"
 
 	"github.com/anmaciel1/function-finder/internal/model"
+	"github.com/anmaciel1/function-finder/internal/safetext"
 )
 
 // File is a source file found by Walk.
@@ -66,6 +67,12 @@ func Walk(root string) ([]File, error) {
 		}
 		lang, ok := langByExt[filepath.Ext(path)]
 		if !ok {
+			return nil
+		}
+		// A name with control characters could inject terminal escapes when
+		// printed, and can't be cleaned without losing the path to the file.
+		// No real source file is named that way, so leave it out.
+		if safetext.HasControl(path) {
 			return nil
 		}
 		rel, err := filepath.Rel(root, path)

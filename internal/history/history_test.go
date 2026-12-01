@@ -11,18 +11,35 @@ import (
 )
 
 func TestParse(t *testing.T) {
-	out := "\x1eabc123\x1fAda\x1f2026-11-29\x1fFix: off by one\n\ndiff --git a/m.c b/m.c\n@@ -1 +1 @@\n-x\n+y\n" +
-		"\x1edef456\x1fBob\x1f2026-11-28\x1fAdd m.c\n\ndiff --git a/m.c b/m.c\n+x\n"
+	h1, h2 := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	out := "\x1e" + h1 + "\x1fAda\x1f2026-11-29\x1fFix: off by one\n\ndiff --git a/m.c b/m.c\n@@ -1 +1 @@\n-x\n+y\n" +
+		"\x1e" + h2 + "\x1fBob\x1f2026-11-28\x1fAdd m.c\n\ndiff --git a/m.c b/m.c\n+x\n"
 	got := parse(out)
 	want := []Commit{
-		{"abc123", "Ada", "2026-11-29", "Fix: off by one", "diff --git a/m.c b/m.c\n@@ -1 +1 @@\n-x\n+y"},
-		{"def456", "Bob", "2026-11-28", "Add m.c", "diff --git a/m.c b/m.c\n+x"},
+		{h1, "Ada", "2026-11-29", "Fix: off by one", "diff --git a/m.c b/m.c\n@@ -1 +1 @@\n-x\n+y"},
+		{h2, "Bob", "2026-11-28", "Add m.c", "diff --git a/m.c b/m.c\n+x"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("parse:\n got %+v\nwant %+v", got, want)
 	}
 	if got := parse(""); got != nil {
 		t.Errorf("parse(\"\") = %+v, want nil", got)
+	}
+}
+
+// Commit metadata comes from the repository and may be crafted: separators
+// must not start fake commits (whose short hash would crash Hash[:8]), and
+// terminal escapes must be cleaned.
+func TestParseCraftedMetadata(t *testing.T) {
+	h := strings.Repeat("c", 40)
+	out := "\x1e" + h + "\x1fEv\x1b]0;pwned\x07e\x1f2026-11-29\x1fsubj \x1ex\x1fy\x1fz\x1fw\n\n+line\x1b[2A\n"
+	got := parse(out)
+	if len(got) != 1 {
+		t.Fatalf("parse returned %d commits, want 1: %+v", len(got), got)
+	}
+	c := got[0]
+	if c.Hash != h || c.Author != "Ev?]0;pwned?e" || c.Subject != "subj ?x?y?z?w" || c.Patch != "+line?[2A" {
+		t.Errorf("parse = %+v", c)
 	}
 }
 
@@ -116,6 +133,30 @@ func TestDirty(t *testing.T) {
 	r.write("m.py", "# moved\ndef f():\n    pass\n")
 	if !Dirty(r.dir, "m.py") {
 		t.Error("edited file not reported dirty")
+	}
+}
+
+// An untrusted repo's .git/config must not get git to run its commands.
+func TestRepoConfigCannotRunCommands(t *testing.T) {
+	r := newRepo(t)
+	r.commit("m.py", "def f():\n    pass\n", "add f")
+	r.write("m.py", "# edit\ndef f():\n    pass\n")
+
+	marker := filepath.Join(t.TempDir(), "ran")
+	r.git("config", "core.fsmonitor", "touch "+marker+"; false")
+	r.write(".git/hooks/post-index-change", "#!/bin/sh\ntouch "+marker+"\n")
+	if err := os.Chmod(filepath.Join(r.dir, ".git/hooks/post-index-change"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if !Dirty(r.dir, "m.py") {
+		t.Error("edited file not reported dirty")
+	}
+	if _, err := Log(r.dir, "m.py", 1, 2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Error("git ran a command from the repository's config")
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 	"github.com/anmaciel1/function-finder/internal/history"
 	"github.com/anmaciel1/function-finder/internal/index"
 	"github.com/anmaciel1/function-finder/internal/model"
+	"github.com/anmaciel1/function-finder/internal/safetext"
 )
 
 type tab int
@@ -216,7 +217,7 @@ func sourceRows(root string, sym model.Symbol, decls []model.Symbol) []string {
 	if err != nil {
 		return append(rows, fmt.Sprintf("can't read source: %v", err))
 	}
-	lines := strings.Split(string(src), "\n")
+	lines := strings.Split(string(safetext.Bytes(src)), "\n")
 	start := sym.Loc.Line
 	for start > 1 && isPreamble(lines[start-2]) {
 		start--

@@ -23,6 +23,7 @@ import (
 	"github.com/anmaciel1/function-finder/internal/lang/c"
 	"github.com/anmaciel1/function-finder/internal/lang/python"
 	"github.com/anmaciel1/function-finder/internal/model"
+	"github.com/anmaciel1/function-finder/internal/safetext"
 	"github.com/anmaciel1/function-finder/internal/scan"
 )
 
@@ -60,6 +61,8 @@ func Build(root string, files []scan.File) (*Index, error) {
 		if err != nil {
 			return nil, err
 		}
+		// Every name, snippet and decorator shown later is cut from src.
+		safetext.Bytes(src)
 		ok := safely(func() {
 			switch f.Lang {
 			case model.C:
