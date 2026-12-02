@@ -6,10 +6,10 @@ import (
 	"io"
 	"text/tabwriter"
 
-	"github.com/anmaciel1/function-finder/internal/callers"
-	"github.com/anmaciel1/function-finder/internal/history"
-	"github.com/anmaciel1/function-finder/internal/index"
-	"github.com/anmaciel1/function-finder/internal/model"
+	"github.com/anmaciel1/funcfind/internal/callers"
+	"github.com/anmaciel1/funcfind/internal/history"
+	"github.com/anmaciel1/funcfind/internal/index"
+	"github.com/anmaciel1/funcfind/internal/model"
 )
 
 // printList prints one line per symbol; used for the full listing and for

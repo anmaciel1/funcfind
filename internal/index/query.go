@@ -3,7 +3,7 @@ package index
 import (
 	"strings"
 
-	"github.com/anmaciel1/function-finder/internal/model"
+	"github.com/anmaciel1/funcfind/internal/model"
 )
 
 // Find returns the definitions matching a user query. Query forms:

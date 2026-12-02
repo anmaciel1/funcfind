@@ -15,7 +15,7 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	tsc "github.com/tree-sitter/tree-sitter-c/bindings/go"
 
-	"github.com/anmaciel1/function-finder/internal/model"
+	"github.com/anmaciel1/funcfind/internal/model"
 )
 
 var language = sitter.NewLanguage(tsc.Language())

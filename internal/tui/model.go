@@ -15,8 +15,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/anmaciel1/function-finder/internal/index"
-	"github.com/anmaciel1/function-finder/internal/model"
+	"github.com/anmaciel1/funcfind/internal/index"
+	"github.com/anmaciel1/funcfind/internal/model"
 )
 
 type screen int

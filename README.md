@@ -11,7 +11,7 @@ funcfind shows you where a function in a C or Python codebase is defined, every 
 You need Go and a C compiler. On macOS, run `xcode-select --install` if you don't have one.
 
 ```
-go install github.com/anmaciel1/function-finder/cmd/funcfind@latest
+go install github.com/anmaciel1/funcfind/cmd/funcfind@latest
 ```
 
 The binary is placed in `~/go/bin`. Add that folder to your PATH so you can run `funcfind` from anywhere:

@@ -16,7 +16,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/anmaciel1/function-finder/internal/safetext"
+	"github.com/anmaciel1/funcfind/internal/safetext"
 )
 
 // ErrNotRepo means the project isn't inside a git work tree, so there is no

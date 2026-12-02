@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/anmaciel1/function-finder/internal/model"
+	"github.com/anmaciel1/funcfind/internal/model"
 )
 
 // analyzeSample runs Analyze on a file from testdata/python.

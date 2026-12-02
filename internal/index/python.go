@@ -3,8 +3,8 @@ package index
 import (
 	"strings"
 
-	"github.com/anmaciel1/function-finder/internal/lang/python"
-	"github.com/anmaciel1/function-finder/internal/model"
+	"github.com/anmaciel1/funcfind/internal/lang/python"
+	"github.com/anmaciel1/funcfind/internal/model"
 )
 
 // pyResolver resolves Python references against every definition in the

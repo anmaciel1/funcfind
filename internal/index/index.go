@@ -20,11 +20,11 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/anmaciel1/function-finder/internal/lang/c"
-	"github.com/anmaciel1/function-finder/internal/lang/python"
-	"github.com/anmaciel1/function-finder/internal/model"
-	"github.com/anmaciel1/function-finder/internal/safetext"
-	"github.com/anmaciel1/function-finder/internal/scan"
+	"github.com/anmaciel1/funcfind/internal/lang/c"
+	"github.com/anmaciel1/funcfind/internal/lang/python"
+	"github.com/anmaciel1/funcfind/internal/model"
+	"github.com/anmaciel1/funcfind/internal/safetext"
+	"github.com/anmaciel1/funcfind/internal/scan"
 )
 
 // Index is the resolved view of a project.

@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/anmaciel1/function-finder/internal/model"
-	"github.com/anmaciel1/function-finder/internal/scan"
+	"github.com/anmaciel1/funcfind/internal/model"
+	"github.com/anmaciel1/funcfind/internal/scan"
 )
 
 func build(t *testing.T, root string) *Index {

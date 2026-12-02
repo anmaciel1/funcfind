@@ -9,8 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/anmaciel1/function-finder/internal/index"
-	"github.com/anmaciel1/function-finder/internal/scan"
+	"github.com/anmaciel1/funcfind/internal/index"
+	"github.com/anmaciel1/funcfind/internal/scan"
 )
 
 // These tests drive the model the way Bubble Tea does: messages in through

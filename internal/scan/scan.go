@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/anmaciel1/function-finder/internal/model"
-	"github.com/anmaciel1/function-finder/internal/safetext"
+	"github.com/anmaciel1/funcfind/internal/model"
+	"github.com/anmaciel1/funcfind/internal/safetext"
 )
 
 // File is a source file found by Walk.
