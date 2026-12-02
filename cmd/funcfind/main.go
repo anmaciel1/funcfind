@@ -18,10 +18,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/anmaciel1/function-finder/internal/callers"
-	"github.com/anmaciel1/function-finder/internal/index"
-	"github.com/anmaciel1/function-finder/internal/scan"
-	"github.com/anmaciel1/function-finder/internal/tui"
+	"github.com/anmaciel1/funcfind/internal/callers"
+	"github.com/anmaciel1/funcfind/internal/index"
+	"github.com/anmaciel1/funcfind/internal/scan"
+	"github.com/anmaciel1/funcfind/internal/tui"
 )
 
 const usage = `funcfind traces a function through a C or Python codebase.
